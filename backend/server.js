@@ -1,0 +1,54 @@
+import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import path from "path";
+import connectDB from "./src/config/db.js";
+import authRoutes from "./src/routes/auth.route.js";
+import { apiLimiter } from "./src/middleware/rateLimiter.middleware.js";
+
+dotenv.config();
+
+const app = express();
+
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((url) => url.trim());
+
+app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(express.json({ limit: "2mb" }));
+app.use(cookieParser());
+app.use("/uploads", express.static(path.resolve("uploads")));
+
+if (process.env.NODE_ENV !== "test") {
+  connectDB();
+}
+
+app.use("/api", apiLimiter);
+
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+app.use("/api/auth", authRoutes);
+
+app.use((err, _req, res, _next) => {
+  if (err.name === "MulterError") {
+    return res.status(400).json({ message: err.message });
+  }
+  const statusCode = err.statusCode || (res.statusCode >= 400 ? res.statusCode : 500);
+  res.status(statusCode).json({
+    message: err.message || "Internal server error",
+    stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
+  });
+});
+
+const PORT = process.env.PORT || 5000;
+
+export default app;
+
+if (process.env.NODE_ENV !== "test") {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
