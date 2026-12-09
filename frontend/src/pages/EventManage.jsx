@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../api/axios.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import EventDetailsForm from '../components/events/EventDetailsForm.jsx';
+import LandingPageBuilder from '../components/builder/LandingPageBuilder.jsx';
 
 const TABS = [
   { id: 'details', label: 'Event Details' },
@@ -147,7 +148,11 @@ export default function EventManage() {
         />
       )}
 
-      {activeTab !== 'details' && (
+      {activeTab === 'landing' && (
+        <LandingPageBuilder event={event} onSaved={(updated) => setEvent(updated)} />
+      )}
+
+      {activeTab !== 'details' && activeTab !== 'landing' && (
         <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center">
           <p className="text-sm font-medium text-zinc-800">
             {TABS.find((t) => t.id === activeTab)?.label}

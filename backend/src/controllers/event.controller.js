@@ -332,3 +332,78 @@ export const uploadEventAsset = async (req, res) => {
   }
   res.status(201).json({ url: getUploadedFileUrl(req.file) });
 };
+
+const ALLOWED_SECTION_TYPES = new Set([
+  "about",
+  "schedule",
+  "speakers",
+  "sponsors",
+  "venue",
+  "faqs",
+  "contact",
+]);
+
+export const updateLandingPage = async (req, res) => {
+  try {
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.org._id,
+    });
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found or unauthorized" });
+    }
+
+    const { theme, hero, sections } = req.body;
+
+    if (theme && typeof theme === "object") {
+      event.landingPage.theme = {
+        template: ["classic", "modern"].includes(theme.template)
+          ? theme.template
+          : event.landingPage.theme?.template || "classic",
+        primaryColor: typeof theme.primaryColor === "string" && theme.primaryColor.trim()
+          ? theme.primaryColor.trim()
+          : "#047857",
+        backgroundColor: typeof theme.backgroundColor === "string" && theme.backgroundColor.trim()
+          ? theme.backgroundColor.trim()
+          : "#fafaf9",
+        fontFamily: ["sans", "serif", "mono"].includes(theme.fontFamily)
+          ? theme.fontFamily
+          : "sans",
+      };
+    }
+
+    if (hero && typeof hero === "object") {
+      event.landingPage.hero = {
+        heading: typeof hero.heading === "string" ? hero.heading.trim() : event.name,
+        subheading: typeof hero.subheading === "string" ? hero.subheading.trim() : "",
+        bannerUrl: typeof hero.bannerUrl === "string" ? hero.bannerUrl.trim() : "",
+        highlights: Array.isArray(hero.highlights)
+          ? hero.highlights.map((h) => String(h).trim()).filter(Boolean)
+          : [],
+      };
+    }
+
+    if (Array.isArray(sections)) {
+      const sanitized = [];
+      for (let i = 0; i < sections.length; i += 1) {
+        const s = sections[i];
+        if (!s || !ALLOWED_SECTION_TYPES.has(s.type)) continue;
+        sanitized.push({
+          id: String(s.id || `sec-${s.type}-${i}`),
+          type: s.type,
+          title: typeof s.title === "string" && s.title.trim() ? s.title.trim() : s.type,
+          enabled: s.enabled !== false,
+          order: i,
+          data: s.data && typeof s.data === "object" ? s.data : {},
+        });
+      }
+      event.landingPage.sections = sanitized;
+    }
+
+    await event.save();
+    res.status(200).json({ event });
+  } catch {
+    res.status(500).json({ message: "Failed to save landing page" });
+  }
+};

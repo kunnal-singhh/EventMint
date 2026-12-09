@@ -8,6 +8,7 @@ import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import CreateEvent from './pages/CreateEvent.jsx';
 import EventManage from './pages/EventManage.jsx';
+import EventPreview from './pages/EventPreview.jsx';
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
+            <Route path="/events/:id/preview" element={<EventPreview />} />
             <Route element={<Layout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/events/new" element={<CreateEvent />} />
