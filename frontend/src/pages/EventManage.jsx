@@ -1,0 +1,162 @@
+import { useEffect, useState, useCallback } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../api/axios.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import EventDetailsForm from '../components/events/EventDetailsForm.jsx';
+
+const TABS = [
+  { id: 'details', label: 'Event Details' },
+  { id: 'landing', label: 'Landing Page' },
+  { id: 'form', label: 'Registration Form' },
+  { id: 'tickets', label: 'Tickets & Publishing' },
+  { id: 'participants', label: 'Participants' },
+];
+
+export default function EventManage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { organization } = useAuth();
+
+  const [event, setEvent] = useState(null);
+  const [activeTab, setActiveTab] = useState('details');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchEvent = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.get(`/events/${id}`);
+      setEvent(res.data.event);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load event.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchEvent();
+  }, [fetchEvent]);
+
+  const handleUpdateDetails = async (formData) => {
+    setSaving(true);
+    try {
+      const res = await api.put(`/events/${id}`, formData);
+      setEvent(res.data.event);
+      toast.success('Event details updated');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm('Delete this event and all its registrations? This cannot be undone.')) {
+      return;
+    }
+    try {
+      await api.delete(`/events/${id}`);
+      toast.success('Event deleted');
+      navigate('/dashboard');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete event');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-7 w-48 animate-pulse rounded bg-zinc-200" />
+        <div className="h-64 animate-pulse rounded-lg border border-zinc-200 bg-white" />
+      </div>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <div className="rounded-lg border border-red-200 bg-white p-6 text-center">
+        <p className="text-sm text-red-700">{error || 'Event not found'}</p>
+        <Link
+          to="/dashboard"
+          className="mt-3 inline-block rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+        >
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Dashboard
+          </Link>
+          <div className="mt-1 flex items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{event.name}</h1>
+            <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium capitalize text-zinc-700">
+              {event.status}
+            </span>
+          </div>
+          <p className="text-xs text-zinc-500">Public slug: /event/{event.slug}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="inline-flex items-center gap-1.5 self-start rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
+        >
+          <Trash2 className="h-4 w-4" />
+          Delete Event
+        </button>
+      </div>
+
+      <div className="flex gap-1 overflow-x-auto border-b border-zinc-200">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === tab.id
+                ? 'border-emerald-700 text-emerald-700'
+                : 'border-transparent text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'details' && (
+        <EventDetailsForm
+          initialData={event}
+          defaultContact={{ email: organization?.email, phone: organization?.phone }}
+          onSubmit={handleUpdateDetails}
+          submitLabel="Save Event Details"
+          submitting={saving}
+          isEditing
+        />
+      )}
+
+      {activeTab !== 'details' && (
+        <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center">
+          <p className="text-sm font-medium text-zinc-800">
+            {TABS.find((t) => t.id === activeTab)?.label}
+          </p>
+          <p className="mt-1 text-sm text-zinc-500">
+            This workspace tab will be wired in the next module.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

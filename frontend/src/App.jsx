@@ -6,6 +6,8 @@ import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import CreateEvent from './pages/CreateEvent.jsx';
+import EventManage from './pages/EventManage.jsx';
 
 export default function App() {
   return (
@@ -19,7 +21,8 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/events/new" element={<Dashboard />} />
+              <Route path="/events/new" element={<CreateEvent />} />
+              <Route path="/events/:id/manage" element={<EventManage />} />
             </Route>
           </Route>
 
