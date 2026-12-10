@@ -7,6 +7,9 @@ import {
   deleteEvent,
   uploadEventAsset,
   updateLandingPage,
+  updateFormFields,
+  updateTicketsAndSettings,
+  updateEventStatus,
 } from "../controllers/event.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import { uploadImage } from "../middleware/upload.middleware.js";
@@ -24,5 +27,8 @@ router.post("/upload", uploadImage.single("image"), uploadEventAsset);
 router.route("/").get(getOrgEvents).post(eventMediaUpload, createEvent);
 router.route("/:id").get(getEventById).put(eventMediaUpload, updateEvent).delete(deleteEvent);
 router.put("/:id/landing-page", updateLandingPage);
+router.put("/:id/form-fields", updateFormFields);
+router.put("/:id/tickets", updateTicketsAndSettings);
+router.patch("/:id/status", updateEventStatus);
 
 export default router;

@@ -407,3 +407,228 @@ export const updateLandingPage = async (req, res) => {
     res.status(500).json({ message: "Failed to save landing page" });
   }
 };
+
+const ALLOWED_FIELD_TYPES = new Set([
+  "short_text",
+  "long_text",
+  "email",
+  "phone",
+  "number",
+  "dropdown",
+  "radio",
+  "checkbox",
+  "date",
+]);
+
+const OPTION_FIELD_TYPES = new Set(["dropdown", "radio", "checkbox"]);
+
+export const updateFormFields = async (req, res) => {
+  try {
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.org._id,
+    });
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found or unauthorized" });
+    }
+
+    const { formFields } = req.body;
+    if (!Array.isArray(formFields) || formFields.length === 0) {
+      return res.status(400).json({ message: "At least one form field is required" });
+    }
+
+    const usedIds = new Set();
+    const sanitized = [];
+
+    for (let i = 0; i < formFields.length; i += 1) {
+      const f = formFields[i];
+      if (!f || !f.label?.trim()) {
+        return res.status(400).json({ message: `Field #${i + 1} must have a label` });
+      }
+      if (!ALLOWED_FIELD_TYPES.has(f.type)) {
+        return res.status(400).json({ message: `Invalid field type for "${f.label}"` });
+      }
+
+      let fieldId = String(f.fieldId || f.label)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+      if (!fieldId) fieldId = `field_${i + 1}`;
+      if (usedIds.has(fieldId)) {
+        fieldId = `${fieldId}_${i + 1}`;
+      }
+      usedIds.add(fieldId);
+
+      const options = OPTION_FIELD_TYPES.has(f.type) && Array.isArray(f.options)
+        ? f.options.map((opt) => String(opt).trim()).filter(Boolean)
+        : [];
+
+      if (OPTION_FIELD_TYPES.has(f.type) && options.length === 0) {
+        return res.status(400).json({
+          message: `Field "${f.label.trim()}" requires at least one option`,
+        });
+      }
+
+      sanitized.push({
+        fieldId,
+        label: f.label.trim(),
+        type: f.type,
+        required: Boolean(f.required),
+        placeholder: typeof f.placeholder === "string" ? f.placeholder.trim() : "",
+        options,
+      });
+    }
+
+    event.formFields = sanitized;
+    await event.save();
+
+    res.status(200).json({ event });
+  } catch {
+    res.status(500).json({ message: "Failed to save form fields" });
+  }
+};
+
+export const updateTicketsAndSettings = async (req, res) => {
+  try {
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.org._id,
+    });
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found or unauthorized" });
+    }
+
+    const {
+      ticketCategories,
+      maxRegistrations,
+      registrationStartDate,
+      registrationEndDate,
+      isRegistrationOpen,
+    } = req.body;
+
+    if (!Array.isArray(ticketCategories) || ticketCategories.length === 0) {
+      return res.status(400).json({ message: "At least one ticket category is required" });
+    }
+
+    const existingMap = new Map(
+      event.ticketCategories.map((cat) => [String(cat._id), cat])
+    );
+
+    const incomingIds = new Set(
+      ticketCategories.filter((c) => c._id).map((c) => String(c._id))
+    );
+
+    for (const [existingId, existingCat] of existingMap.entries()) {
+      if (!incomingIds.has(existingId) && existingCat.registeredCount > 0) {
+        return res.status(400).json({
+          message: `Cannot remove "${existingCat.name}" because it already has ${existingCat.registeredCount} registration(s)`,
+        });
+      }
+    }
+
+    const sanitizedCategories = [];
+    for (let i = 0; i < ticketCategories.length; i += 1) {
+      const cat = ticketCategories[i];
+      if (!cat?.name?.trim()) {
+        return res.status(400).json({ message: `Ticket category #${i + 1} needs a name` });
+      }
+      const capacity = Number(cat.capacity);
+      if (!Number.isInteger(capacity) || capacity < 1) {
+        return res.status(400).json({
+          message: `Capacity for "${cat.name.trim()}" must be a whole number of at least 1`,
+        });
+      }
+
+      const existing = cat._id ? existingMap.get(String(cat._id)) : null;
+      const registeredCount = existing ? existing.registeredCount : 0;
+
+      if (capacity < registeredCount) {
+        return res.status(400).json({
+          message: `Capacity for "${cat.name.trim()}" cannot be less than current registrations (${registeredCount})`,
+        });
+      }
+
+      sanitizedCategories.push({
+        ...(existing ? { _id: existing._id } : {}),
+        name: cat.name.trim(),
+        description: typeof cat.description === "string" ? cat.description.trim() : "",
+        capacity,
+        registeredCount,
+      });
+    }
+
+    const parsedMax =
+      maxRegistrations === null || maxRegistrations === "" || maxRegistrations === undefined
+        ? null
+        : Number(maxRegistrations);
+
+    if (parsedMax !== null) {
+      if (!Number.isInteger(parsedMax) || parsedMax < 1) {
+        return res.status(400).json({ message: "Maximum event registration limit must be at least 1" });
+      }
+      if (parsedMax < event.totalRegistrations) {
+        return res.status(400).json({
+          message: `Maximum limit cannot be lower than current registrations (${event.totalRegistrations})`,
+        });
+      }
+    }
+
+    const startDate = registrationStartDate ? new Date(registrationStartDate) : null;
+    const endDate = registrationEndDate ? new Date(registrationEndDate) : null;
+
+    if (startDate && endDate && endDate < startDate) {
+      return res.status(400).json({
+        message: "Registration end date must be after the start date",
+      });
+    }
+
+    event.ticketCategories = sanitizedCategories;
+    event.maxRegistrations = parsedMax;
+    event.registrationStartDate = startDate;
+    event.registrationEndDate = endDate;
+    if (typeof isRegistrationOpen === "boolean") {
+      event.isRegistrationOpen = isRegistrationOpen;
+    }
+
+    await event.save();
+    res.status(200).json({ event });
+  } catch {
+    res.status(500).json({ message: "Failed to save ticket settings" });
+  }
+};
+
+export const updateEventStatus = async (req, res) => {
+  try {
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.org._id,
+    });
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found or unauthorized" });
+    }
+
+    const { status, isRegistrationOpen } = req.body;
+
+    if (status !== undefined) {
+      if (!["draft", "published", "cancelled"].includes(status)) {
+        return res.status(400).json({ message: "Invalid event status" });
+      }
+      if (status === "published" && (!event.ticketCategories || event.ticketCategories.length === 0)) {
+        return res.status(400).json({ message: "Add at least one ticket category before publishing" });
+      }
+      event.status = status;
+    }
+
+    if (typeof isRegistrationOpen === "boolean") {
+      event.isRegistrationOpen = isRegistrationOpen;
+    }
+
+    await event.save();
+    res.status(200).json({ event });
+  } catch {
+    res.status(500).json({ message: "Failed to update event status" });
+  }
+};

@@ -6,6 +6,8 @@ import api from '../api/axios.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import EventDetailsForm from '../components/events/EventDetailsForm.jsx';
 import LandingPageBuilder from '../components/builder/LandingPageBuilder.jsx';
+import FormBuilder from '../components/builder/FormBuilder.jsx';
+import TicketsAndPublishing from '../components/builder/TicketsAndPublishing.jsx';
 
 const TABS = [
   { id: 'details', label: 'Event Details' },
@@ -152,13 +154,19 @@ export default function EventManage() {
         <LandingPageBuilder event={event} onSaved={(updated) => setEvent(updated)} />
       )}
 
-      {activeTab !== 'details' && activeTab !== 'landing' && (
+      {activeTab === 'form' && (
+        <FormBuilder event={event} onSaved={(updated) => setEvent(updated)} />
+      )}
+
+      {activeTab === 'tickets' && (
+        <TicketsAndPublishing event={event} onSaved={(updated) => setEvent(updated)} />
+      )}
+
+      {activeTab === 'participants' && (
         <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center">
-          <p className="text-sm font-medium text-zinc-800">
-            {TABS.find((t) => t.id === activeTab)?.label}
-          </p>
+          <p className="text-sm font-medium text-zinc-800">Participants</p>
           <p className="mt-1 text-sm text-zinc-500">
-            This workspace tab will be wired in the next module.
+            Participant management and CSV export will be wired in the final module.
           </p>
         </div>
       )}
