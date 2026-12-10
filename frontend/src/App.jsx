@@ -9,6 +9,8 @@ import Dashboard from './pages/Dashboard.jsx';
 import CreateEvent from './pages/CreateEvent.jsx';
 import EventManage from './pages/EventManage.jsx';
 import EventPreview from './pages/EventPreview.jsx';
+import PublicEventPage from './pages/PublicEventPage.jsx';
+import RegistrationSuccess from './pages/RegistrationSuccess.jsx';
 
 export default function App() {
   return (
@@ -18,6 +20,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/event/:slug" element={<PublicEventPage />} />
+          <Route path="/event/:slug/confirmed/:registrationId" element={<RegistrationSuccess />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/events/:id/preview" element={<EventPreview />} />

@@ -11,6 +11,10 @@ import {
   updateTicketsAndSettings,
   updateEventStatus,
 } from "../controllers/event.controller.js";
+import {
+  getEventParticipants,
+  exportEventParticipantsCsv,
+} from "../controllers/registration.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import { uploadImage } from "../middleware/upload.middleware.js";
 
@@ -30,5 +34,7 @@ router.put("/:id/landing-page", updateLandingPage);
 router.put("/:id/form-fields", updateFormFields);
 router.put("/:id/tickets", updateTicketsAndSettings);
 router.patch("/:id/status", updateEventStatus);
+router.get("/:id/participants", getEventParticipants);
+router.get("/:id/participants/export", exportEventParticipantsCsv);
 
 export default router;

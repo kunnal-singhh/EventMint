@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -8,6 +8,7 @@ import EventDetailsForm from '../components/events/EventDetailsForm.jsx';
 import LandingPageBuilder from '../components/builder/LandingPageBuilder.jsx';
 import FormBuilder from '../components/builder/FormBuilder.jsx';
 import TicketsAndPublishing from '../components/builder/TicketsAndPublishing.jsx';
+import ParticipantsPanel from '../components/events/ParticipantsPanel.jsx';
 
 const TABS = [
   { id: 'details', label: 'Event Details' },
@@ -112,14 +113,27 @@ export default function EventManage() {
           <p className="text-xs text-zinc-500">Public slug: /event/{event.slug}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleDelete}
-          className="inline-flex items-center gap-1.5 self-start rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
-        >
-          <Trash2 className="h-4 w-4" />
-          Delete Event
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          {event.status === 'published' && (
+            <Link
+              to={`/event/${event.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              Public Link
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Event
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-zinc-200">
@@ -162,14 +176,7 @@ export default function EventManage() {
         <TicketsAndPublishing event={event} onSaved={(updated) => setEvent(updated)} />
       )}
 
-      {activeTab === 'participants' && (
-        <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center">
-          <p className="text-sm font-medium text-zinc-800">Participants</p>
-          <p className="mt-1 text-sm text-zinc-500">
-            Participant management and CSV export will be wired in the final module.
-          </p>
-        </div>
-      )}
+      {activeTab === 'participants' && <ParticipantsPanel event={event} />}
     </div>
   );
 }

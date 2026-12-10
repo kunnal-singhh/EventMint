@@ -7,6 +7,7 @@ import connectDB from "./src/config/db.js";
 import authRoutes from "./src/routes/auth.route.js";
 import dashboardRoutes from "./src/routes/dashboard.route.js";
 import eventRoutes from "./src/routes/event.route.js";
+import publicRoutes from "./src/routes/public.route.js";
 import { apiLimiter } from "./src/middleware/rateLimiter.middleware.js";
 
 dotenv.config();
@@ -35,6 +36,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/public", publicRoutes);
 
 app.use((err, _req, res, _next) => {
   if (err.name === "MulterError") {
