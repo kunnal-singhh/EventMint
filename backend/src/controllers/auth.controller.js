@@ -108,6 +108,10 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
+    if (org.isActive === false) {
+      return res.status(403).json({ message: "Organization account has been deactivated by platform admin" });
+    }
+
     const { accessToken, refreshToken } = await createSessionTokens(org._id, req);
     setRefreshCookie(res, refreshToken);
 
@@ -141,6 +145,9 @@ export const refreshToken = async (req, res) => {
     const org = await Organization.findById(decoded.id).select("-password");
     if (!org) {
       return res.status(401).json({ message: "Organization account not found" });
+    }
+    if (org.isActive === false) {
+      return res.status(403).json({ message: "Organization account has been deactivated" });
     }
 
     const nextRefreshToken = jwt.sign({ id: decoded.id }, process.env.JWT_SECRET, {

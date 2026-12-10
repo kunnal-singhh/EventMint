@@ -50,10 +50,10 @@ export const getPublicEventBySlug = async (req, res) => {
       slug,
       status: { $in: ["published", "cancelled"] },
     })
-      .populate("organization", "name logoUrl description")
+      .populate("organization", "name logoUrl description isActive")
       .lean();
 
-    if (!event) {
+    if (!event || event.organization?.isActive === false) {
       return res.status(404).json({ message: "Event not found or not published yet" });
     }
 
@@ -71,10 +71,10 @@ export const registerForEvent = async (req, res) => {
 
     const event = await Event.findOne({ slug, status: "published" }).populate(
       "organization",
-      "name"
+      "name isActive"
     );
 
-    if (!event) {
+    if (!event || event.organization?.isActive === false) {
       return res.status(404).json({ message: "Published event not found" });
     }
 
@@ -130,7 +130,7 @@ export const registerForEvent = async (req, res) => {
           totalRegistrations: 1,
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!reservedEvent) {

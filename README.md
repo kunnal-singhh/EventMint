@@ -64,10 +64,16 @@ npm run dev
 
 Open `http://localhost:5173`. Vite proxies `/api` and `/uploads` to `http://localhost:5000`.
 
-### Test Organization Credentials (after running `npm run seed`)
-- **Email**: `demo@eventmint.app`
-- **Password**: `Password123!`
+### Test Credentials (after running `npm run seed`)
+- **Organization**: `demo@eventmint.app` / `Password123!`
+- **Platform Admin**: `admin@eventmint.app` / `AdminPassword123!` (`/admin/login`, configured via `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`)
 - **Sample Public Event**: `/event/techfest-2027`
+
+### Running Automated Tests
+```bash
+cd backend
+npm test
+```
 
 ---
 
@@ -84,12 +90,16 @@ Open `http://localhost:5173`. Vite proxies `/api` and `/uploads` to `http://loca
 - **Module 8**: Public participant registration with atomic seat reservation, unique registration ID, confirmation page, and Brevo confirmation email support.
 - **Module 9**: Per-event management dashboard with ticket breakdown stats, participant detail modal, search (name/email/phone/ID), filters (ticket category & date range), and CSV export.
 
-### Skipped / Not Implemented (Bonus Items)
-- Module 10 (Platform-level Super Admin Panel)
-- QR code ticket PDF/image download
-- Drag-and-drop reordering (implemented with accessible Up/Down controls)
+### Bonus Features Implemented
+- **Module 10 (Platform Admin Panel)**: Separate admin login (`/admin/login`) and console (`/admin`) to view platform totals, activate/deactivate organizations, and take down/restore events.
+- **Downloadable QR Code Ticket**: Confirmation page renders a scannable QR code pass and generates a downloadable PNG ticket.
+- **Drag-and-Drop Section Reordering**: Landing page builder supports HTML5 drag-and-drop alongside Up/Down buttons.
+- **Registrations-Over-Time Chart**: Daily registration bar chart in the event participants view.
+- **Automated Integration Tests**: End-to-end API suite (`backend/tests/api.test.js`) using `node --test`, `supertest`, and `mongodb-memory-server`.
+
+### Skipped / Not Implemented
 - File-upload field type inside participant registration forms
-- Automated test suite
+- Multiple gallery images & promotional video link on events
 
 ---
 

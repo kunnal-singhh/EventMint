@@ -16,6 +16,20 @@ export default function ParticipantsPanel({ event }) {
   const [toDate, setToDate] = useState('');
   const [selectedParticipant, setSelectedParticipant] = useState(null);
 
+  const dailySeries = (() => {
+    const counts = new Map();
+    for (const p of participants) {
+      const day = new Date(p.createdAt).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      });
+      counts.set(day, (counts.get(day) || 0) + 1);
+    }
+    const entries = Array.from(counts.entries()).reverse();
+    const maxCount = Math.max(1, ...entries.map(([, c]) => c));
+    return { entries, maxCount };
+  })();
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(timer);
@@ -124,6 +138,30 @@ export default function ParticipantsPanel({ event }) {
                 <p className="mt-1 text-xs text-zinc-500">{tier.remaining} seats remaining</p>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Registrations Over Time Chart */}
+      {dailySeries.entries.length > 0 && (
+        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+          <h3 className="text-sm font-semibold text-zinc-900">Registrations Over Time</h3>
+          <div className="mt-4 flex h-32 items-end gap-3 overflow-x-auto pb-1">
+            {dailySeries.entries.map(([day, count]) => {
+              const heightPct = Math.max(12, Math.round((count / dailySeries.maxCount) * 100));
+              return (
+                <div key={day} className="flex min-w-[44px] flex-col items-center gap-1.5">
+                  <span className="text-xs font-medium text-zinc-700">{count}</span>
+                  <div className="flex h-20 w-7 items-end rounded bg-stone-100">
+                    <div
+                      className="w-full rounded bg-emerald-700 transition-all"
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-zinc-500">{day}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

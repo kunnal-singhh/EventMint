@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  GripVertical,
   Plus,
   Save,
   Trash2,
@@ -80,6 +81,7 @@ export default function LandingPageBuilder({ event, onSaved }) {
 
   const [newHighlight, setNewHighlight] = useState('');
   const [sectionToAdd, setSectionToAdd] = useState('speakers');
+  const [dragIndex, setDragIndex] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
 
@@ -142,6 +144,20 @@ export default function LandingPageBuilder({ event, onSaved }) {
       next.splice(target, 0, moved);
       return next.map((s, idx) => ({ ...s, order: idx }));
     });
+  };
+
+  const handleDropSection = (dropIndex) => {
+    if (dragIndex === null || dragIndex === dropIndex) {
+      setDragIndex(null);
+      return;
+    }
+    setSections((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(dragIndex, 1);
+      next.splice(dropIndex, 0, moved);
+      return next.map((s, idx) => ({ ...s, order: idx }));
+    });
+    setDragIndex(null);
   };
 
   const updateSection = (index, updater) => {
@@ -429,12 +445,20 @@ export default function LandingPageBuilder({ event, onSaved }) {
             {sections.map((section, idx) => (
               <div
                 key={section.id}
-                className={`rounded-lg border p-4 space-y-4 ${
+                draggable
+                onDragStart={() => setDragIndex(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDropSection(idx)}
+                onDragEnd={() => setDragIndex(null)}
+                className={`rounded-lg border p-4 space-y-4 transition-opacity ${
+                  dragIndex === idx ? 'opacity-50 ' : ''
+                }${
                   section.enabled ? 'border-zinc-200 bg-stone-50/50' : 'border-zinc-200 bg-zinc-50 opacity-70'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
                   <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                    <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-zinc-400" />
                     <span className="rounded bg-zinc-200 px-2 py-0.5 text-[11px] font-medium uppercase text-zinc-700">
                       {section.type}
                     </span>

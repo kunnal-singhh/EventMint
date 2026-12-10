@@ -129,8 +129,13 @@ const eventSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["draft", "published", "cancelled"],
+      enum: ["draft", "published", "cancelled", "taken_down"],
       default: "draft",
+    },
+    takedownReason: {
+      type: String,
+      default: "",
+      trim: true,
     },
     isRegistrationOpen: {
       type: Boolean,

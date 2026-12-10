@@ -23,6 +23,9 @@ export const protect = async (req, res, next) => {
     if (!org) {
       return res.status(401).json({ message: "Organization account not found" });
     }
+    if (org.isActive === false) {
+      return res.status(403).json({ message: "Organization account has been deactivated" });
+    }
 
     req.org = org;
     next();

@@ -616,6 +616,11 @@ export const updateEventStatus = async (req, res) => {
       if (!["draft", "published", "cancelled"].includes(status)) {
         return res.status(400).json({ message: "Invalid event status" });
       }
+      if (event.status === "taken_down") {
+        return res.status(403).json({
+          message: "This event was taken down by platform administration and cannot be republished",
+        });
+      }
       if (status === "published" && (!event.ticketCategories || event.ticketCategories.length === 0)) {
         return res.status(400).json({ message: "Add at least one ticket category before publishing" });
       }

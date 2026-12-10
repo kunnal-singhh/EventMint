@@ -11,6 +11,8 @@ import EventManage from './pages/EventManage.jsx';
 import EventPreview from './pages/EventPreview.jsx';
 import PublicEventPage from './pages/PublicEventPage.jsx';
 import RegistrationSuccess from './pages/RegistrationSuccess.jsx';
+import AdminLogin from './pages/AdminLogin.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
 
 export default function App() {
   return (
@@ -22,6 +24,8 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/event/:slug" element={<PublicEventPage />} />
           <Route path="/event/:slug/confirmed/:registrationId" element={<RegistrationSuccess />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminDashboard />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/events/:id/preview" element={<EventPreview />} />

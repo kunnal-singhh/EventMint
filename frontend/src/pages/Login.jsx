@@ -105,6 +105,11 @@ export default function Login() {
             Create an account
           </Link>
         </p>
+        <p className="mt-2 text-center text-xs text-zinc-400">
+          <Link to="/admin/login" className="hover:text-zinc-600 hover:underline">
+            Platform admin sign in
+          </Link>
+        </p>
       </div>
     </div>
   );
