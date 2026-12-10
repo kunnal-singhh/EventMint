@@ -63,6 +63,19 @@ export default function ParticipantsPanel({ event }) {
     fetchParticipants();
   }, [fetchParticipants]);
 
+  const handleCancelRegistration = async (participant) => {
+    if (!window.confirm(`Cancel registration ${participant.registrationId} and release seat?`)) {
+      return;
+    }
+    try {
+      await api.patch(`/events/${event._id}/participants/${participant._id}/cancel`);
+      toast.success('Registration cancelled and seat released');
+      fetchParticipants();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to cancel registration');
+    }
+  };
+
   const handleExportCsv = async () => {
     setExporting(true);
     try {
@@ -252,8 +265,9 @@ export default function ParticipantsPanel({ event }) {
                   <th className="py-2.5 pr-4">Email</th>
                   <th className="py-2.5 pr-4">Phone</th>
                   <th className="py-2.5 pr-4">Ticket</th>
+                  <th className="py-2.5 pr-4">Status</th>
                   <th className="py-2.5 pr-4">Registered</th>
-                  <th className="py-2.5 text-right">Details</th>
+                  <th className="py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -263,24 +277,46 @@ export default function ParticipantsPanel({ event }) {
                       {p.registrationId}
                     </td>
                     <td className="py-3 pr-4 font-medium text-zinc-900">{p.participantName}</td>
-                    <td className="py-3 pr-4 text-zinc-600">{p.participantEmail}</td>
+                    <td className="py-3 pr-4 text-zinc-600">{p.participantEmail || '—'}</td>
                     <td className="py-3 pr-4 text-zinc-600">{p.participantPhone || '—'}</td>
                     <td className="py-3 pr-4">
                       <span className="rounded-full border border-zinc-200 bg-stone-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
                         {p.ticketCategoryName}
                       </span>
                     </td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-medium capitalize ${
+                          p.status === 'cancelled'
+                            ? 'border-red-200 bg-red-50 text-red-700'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                    </td>
                     <td className="py-3 pr-4 text-xs text-zinc-500">
                       {new Date(p.createdAt).toLocaleDateString()}
                     </td>
                     <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedParticipant(p)}
-                        className="text-xs font-medium text-emerald-700 hover:underline"
-                      >
-                        View
-                      </button>
+                      <div className="inline-flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedParticipant(p)}
+                          className="text-xs font-medium text-emerald-700 hover:underline"
+                        >
+                          View
+                        </button>
+                        {p.status === 'confirmed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleCancelRegistration(p)}
+                            className="text-xs font-medium text-red-600 hover:underline"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

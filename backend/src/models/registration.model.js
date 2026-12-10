@@ -45,7 +45,7 @@ const registrationSchema = new mongoose.Schema(
     },
     participantEmail: {
       type: String,
-      required: true,
+      default: "",
       lowercase: true,
       trim: true,
     },
@@ -67,7 +67,16 @@ const registrationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-registrationSchema.index({ event: 1, participantEmail: 1 });
+registrationSchema.index(
+  { event: 1, participantEmail: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "confirmed",
+      participantEmail: { $gt: "" },
+    },
+  }
+);
 
 const Registration = mongoose.model("Registration", registrationSchema);
 export default Registration;

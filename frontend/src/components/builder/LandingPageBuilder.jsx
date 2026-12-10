@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { resolveAssetUrl } from '../../api/axios.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import EventLandingRenderer from '../event/EventLandingRenderer.jsx';
 
 const SECTION_TEMPLATES = [
   { type: 'about', label: 'About the Event', defaultData: { content: '' } },
@@ -58,6 +60,7 @@ const BG_PRESETS = [
 ];
 
 export default function LandingPageBuilder({ event, onSaved }) {
+  const { organization } = useAuth();
   const initialLP = event.landingPage || {};
   const [theme, setTheme] = useState({
     template: initialLP.theme?.template || 'classic',
@@ -82,6 +85,7 @@ export default function LandingPageBuilder({ event, onSaved }) {
   const [newHighlight, setNewHighlight] = useState('');
   const [sectionToAdd, setSectionToAdd] = useState('speakers');
   const [dragIndex, setDragIndex] = useState(null);
+  const [inlinePreview, setInlinePreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
 
@@ -199,7 +203,15 @@ export default function LandingPageBuilder({ event, onSaved }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setInlinePreview((p) => !p)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            <Eye className="h-4 w-4" />
+            {inlinePreview ? 'Back to Editor' : 'Live Preview'}
+          </button>
           <Link
             to={`/events/${event._id}/preview`}
             target="_blank"
@@ -207,7 +219,7 @@ export default function LandingPageBuilder({ event, onSaved }) {
             className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
           >
             <ExternalLink className="h-4 w-4" />
-            Preview Page
+            New Tab
           </Link>
           <button
             type="button"
@@ -220,6 +232,24 @@ export default function LandingPageBuilder({ event, onSaved }) {
           </button>
         </div>
       </div>
+
+      {inlinePreview ? (
+        <div className="overflow-hidden rounded-xl border border-zinc-200">
+          <EventLandingRenderer
+            event={{
+              ...event,
+              landingPage: {
+                theme,
+                hero,
+                sections: sections.map((s, idx) => ({ ...s, order: idx })),
+              },
+            }}
+            organization={organization}
+            isPreview
+          />
+        </div>
+      ) : (
+        <>
 
       {/* Theme & Layout */}
       <div className="rounded-lg border border-zinc-200 bg-white p-6 space-y-5">
@@ -525,6 +555,8 @@ export default function LandingPageBuilder({ event, onSaved }) {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

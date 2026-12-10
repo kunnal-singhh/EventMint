@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  getPublicEventsList,
   getPublicEventBySlug,
   registerForEvent,
   getPublicRegistration,
@@ -7,6 +8,7 @@ import {
 
 const router = express.Router();
 
+router.get("/events", getPublicEventsList);
 router.get("/events/:slug", getPublicEventBySlug);
 router.post("/events/:slug/register", registerForEvent);
 router.get("/registrations/:registrationId", getPublicRegistration);

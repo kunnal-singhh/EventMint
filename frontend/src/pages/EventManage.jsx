@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, ExternalLink, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -134,6 +134,51 @@ export default function EventManage() {
             Delete Event
           </button>
         </div>
+      </div>
+
+      {/* Step-by-Step Launch Readiness Bar */}
+      <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-200 bg-white p-3 sm:grid-cols-5">
+        {[
+          { label: '1. Event Details', tab: 'details', ready: Boolean(event.name && event.venue) },
+          {
+            label: '2. Landing Page',
+            tab: 'landing',
+            ready: (event.landingPage?.sections || []).some((s) => s.enabled !== false),
+          },
+          {
+            label: '3. Reg Form',
+            tab: 'form',
+            ready: (event.formFields || []).length > 0,
+          },
+          {
+            label: '4. Ticket Tiers',
+            tab: 'tickets',
+            ready: (event.ticketCategories || []).length > 0,
+          },
+          {
+            label: '5. Published',
+            tab: 'tickets',
+            ready: event.status === 'published',
+          },
+        ].map((step) => (
+          <button
+            key={step.label}
+            type="button"
+            onClick={() => setActiveTab(step.tab)}
+            className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
+              activeTab === step.tab
+                ? 'border-zinc-900 bg-stone-50 text-zinc-900'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+            }`}
+          >
+            {step.ready ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+            ) : (
+              <Circle className="h-4 w-4 shrink-0 text-zinc-300" />
+            )}
+            <span className="truncate">{step.label}</span>
+          </button>
+        ))}
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-zinc-200">

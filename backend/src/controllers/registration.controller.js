@@ -108,3 +108,54 @@ export const exportEventParticipantsCsv = async (req, res) => {
     res.status(500).json({ message: "Failed to export CSV" });
   }
 };
+
+export const cancelRegistration = async (req, res) => {
+  try {
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.org._id,
+    }).select("_id");
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found or unauthorized" });
+    }
+
+    const cancelled = await Registration.findOneAndUpdate(
+      {
+        _id: req.params.registrationId,
+        event: event._id,
+        organization: req.org._id,
+        status: "confirmed",
+      },
+      { status: "cancelled" },
+      { returnDocument: "after" }
+    );
+
+    if (!cancelled) {
+      return res.status(404).json({ message: "Active registration not found" });
+    }
+
+    await Event.findOneAndUpdate(
+      {
+        _id: event._id,
+        ticketCategories: {
+          $elemMatch: {
+            _id: cancelled.ticketCategoryId,
+            registeredCount: { $gte: 1 },
+          },
+        },
+        totalRegistrations: { $gte: 1 },
+      },
+      {
+        $inc: {
+          "ticketCategories.$.registeredCount": -1,
+          totalRegistrations: -1,
+        },
+      }
+    );
+
+    res.status(200).json({ registration: cancelled });
+  } catch {
+    res.status(500).json({ message: "Failed to cancel registration" });
+  }
+};

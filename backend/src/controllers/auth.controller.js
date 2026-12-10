@@ -62,7 +62,7 @@ export const register = async (req, res) => {
       return res.status(409).json({ message: "An organization with this email already exists" });
     }
 
-    const resolvedLogoUrl = req.file ? getUploadedFileUrl(req.file) : (logoUrl?.trim() || "");
+    const resolvedLogoUrl = req.file ? await getUploadedFileUrl(req.file) : (logoUrl?.trim() || "");
 
     const org = await Organization.create({
       name: name.trim(),

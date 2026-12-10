@@ -12,8 +12,26 @@ EventMint is a multi-tenant event management and registration platform where org
   - **Why MongoDB**: Events have flexible, dynamic structures—ordered landing page sections (`about`, `schedule`, `speakers`, `sponsors`, `venue`, `faqs`, `contact`), customizable registration form fields, and variable ticket tiers—which map cleanly to embedded subdocuments on `Event` while keeping `Registration` records normalized for indexed search and filtering.
   - **Atomic Capacity Control**: Ticket categories are embedded on `Event`, allowing `Event.findOneAndUpdate` with `$elemMatch` (`registeredCount < capacity`) and `totalRegistrations < maxRegistrations` to reserve seats atomically in one database operation without requiring MongoDB replica-set transactions.
 - **Authentication**: JWT access tokens (15m) + SHA-256 hashed refresh tokens stored in `Session` (httpOnly cookie) with bcrypt password hashing and strict server-side `organization: req.org._id` tenant scoping.
-- **File Uploads**: `multer` local disk storage served from `/uploads` so the app runs out-of-the-box locally without external storage keys.
+- **File Uploads**: Storage adapter (`upload.middleware.js`) using `multer` local `/uploads` out of the box and automatic Cloudinary persistence when `CLOUDINARY_*` env vars are set (essential for ephemeral cloud hosts).
 - **Email**: Brevo HTTPS Email API (`BREVO_API_KEY`) for participant confirmation emails, skipping gracefully in local dev if no key is configured.
+
+---
+
+## Architecture & Engineering Decisions
+
+```mermaid
+erDiagram
+  Organization ||--o{ Session : "has refresh sessions"
+  Organization ||--o{ Event : "owns (tenant isolation)"
+  Event ||--o{ Registration : "collects"
+  Organization ||--o{ Registration : "denormalized org scope"
+```
+
+1. **Atomic Seat Reservation Without Replica-Set Transactions**: Instead of a read-then-write check (which oversells under concurrent requests), `registerForEvent` executes a single atomic `Event.findOneAndUpdate` using `$elemMatch: { _id, registeredCount: { $lt: capacity } }` and `totalRegistrations: { $lt: maxRegistrations }`, with compensating rollback if `Registration.create()` fails.
+2. **DB-Enforced Duplicate Protection**: A partial unique index on `Registration` (`{ event: 1, participantEmail: 1 }` where `status: "confirmed"` and `participantEmail > ""`) prevents duplicate registrations even under parallel submissions, while still allowing cancelled attendees to re-register.
+3. **Hybrid Embedding vs. Referencing**: Bounded per-event configurations (`landingPage.sections`, `formFields`, `ticketCategories`) live on `Event` so public event pages load in one query; unbounded `Registration` documents live in their own collection with field-label snapshots so historical answers stay intact when forms change.
+4. **Single-Source-of-Truth Landing Renderer**: `EventLandingRenderer` is shared identically by the builder's inline live preview, pre-publish `/events/:id/preview`, and the public `/event/:slug` page via a `registrationSlot` prop.
+5. **Security & Defense-in-Depth**: Every org query enforces `{ _id, organization: req.org._id }` on the server; refresh tokens are SHA-256 hashed and rotated; CSV exports escape formula-injection prefixes (`=`, `+`, `-`, `@`); `trust proxy` is enabled for reverse-proxied deployments.
 
 ---
 

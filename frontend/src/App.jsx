@@ -13,6 +13,7 @@ import PublicEventPage from './pages/PublicEventPage.jsx';
 import RegistrationSuccess from './pages/RegistrationSuccess.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
+import ExploreEvents from './pages/ExploreEvents.jsx';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
       <BrowserRouter>
         <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
         <Routes>
+          <Route path="/" element={<ExploreEvents />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/event/:slug" element={<PublicEventPage />} />

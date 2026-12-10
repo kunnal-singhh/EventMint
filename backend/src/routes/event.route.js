@@ -14,6 +14,7 @@ import {
 import {
   getEventParticipants,
   exportEventParticipantsCsv,
+  cancelRegistration,
 } from "../controllers/registration.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import { uploadImage } from "../middleware/upload.middleware.js";
@@ -36,5 +37,6 @@ router.put("/:id/tickets", updateTicketsAndSettings);
 router.patch("/:id/status", updateEventStatus);
 router.get("/:id/participants", getEventParticipants);
 router.get("/:id/participants/export", exportEventParticipantsCsv);
+router.patch("/:id/participants/:registrationId/cancel", cancelRegistration);
 
 export default router;

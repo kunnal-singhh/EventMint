@@ -135,10 +135,10 @@ export const createEvent = async (req, res) => {
     });
 
     const resolvedBannerUrl = req.files?.banner?.[0]
-      ? getUploadedFileUrl(req.files.banner[0])
+      ? await getUploadedFileUrl(req.files.banner[0])
       : (bannerUrl?.trim() || "");
     const resolvedLogoUrl = req.files?.logo?.[0]
-      ? getUploadedFileUrl(req.files.logo[0])
+      ? await getUploadedFileUrl(req.files.logo[0])
       : (logoUrl?.trim() || "");
 
     const slug = await generateUniqueSlug(Event, name);
@@ -286,13 +286,13 @@ export const updateEvent = async (req, res) => {
     }
 
     if (req.files?.banner?.[0]) {
-      event.bannerUrl = getUploadedFileUrl(req.files.banner[0]);
+      event.bannerUrl = await getUploadedFileUrl(req.files.banner[0]);
     } else if (bannerUrl !== undefined) {
       event.bannerUrl = bannerUrl.trim();
     }
 
     if (req.files?.logo?.[0]) {
-      event.logoUrl = getUploadedFileUrl(req.files.logo[0]);
+      event.logoUrl = await getUploadedFileUrl(req.files.logo[0]);
     } else if (logoUrl !== undefined) {
       event.logoUrl = logoUrl.trim();
     }
@@ -330,7 +330,8 @@ export const uploadEventAsset = async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: "No image file provided" });
   }
-  res.status(201).json({ url: getUploadedFileUrl(req.file) });
+  const url = await getUploadedFileUrl(req.file);
+  res.status(201).json({ url });
 };
 
 const ALLOWED_SECTION_TYPES = new Set([

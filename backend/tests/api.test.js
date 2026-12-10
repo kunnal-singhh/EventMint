@@ -133,7 +133,11 @@ describe("EventMint End-to-End API", () => {
     assert.equal(exportOther.status, 404);
   });
 
-  it("handles public registration, form validation, atomic capacity limit, and CSV export", async () => {
+  it("handles public directory, duplicate guard, atomic capacity limit, cancellation, and CSV export", async () => {
+    const dirRes = await request(app).get("/api/public/events");
+    assert.equal(dirRes.status, 200);
+    assert.equal(dirRes.body.events.length, 1);
+
     const pubGet = await request(app).get(`/api/public/events/${eventSlug}`);
     assert.equal(pubGet.status, 200);
     assert.equal(pubGet.body.availability.canRegister, true);
@@ -168,13 +172,55 @@ describe("EventMint End-to-End API", () => {
     assert.equal(confirmRes.status, 200);
     assert.equal(confirmRes.body.registration.participantName, "Priya Sharma");
 
+    const listRes = await request(app)
+      .get(`/api/events/${eventId}/participants`)
+      .set("Authorization", `Bearer ${orgAToken}`);
+    assert.equal(listRes.status, 200);
+    const regDbId = listRes.body.participants[0]._id;
+
+    const cancelRes = await request(app)
+      .patch(`/api/events/${eventId}/participants/${regDbId}/cancel`)
+      .set("Authorization", `Bearer ${orgAToken}`);
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.body.registration.status, "cancelled");
+
+    const secondUserOk = await request(app)
+      .post(`/api/public/events/${eventSlug}/register`)
+      .send({
+        ticketCategoryId: ticketId,
+        responses: { full_name: "Second User", email: "second@example.com", role: "Student" },
+      });
+    assert.equal(secondUserOk.status, 201);
+
+    const dupEmailReg = await request(app)
+      .patch(`/api/events/${eventId}/participants/${regDbId}/cancel`)
+      .set("Authorization", `Bearer ${orgAToken}`);
+    assert.equal(dupEmailReg.status, 404);
+
+    // Increase capacity to test duplicate-email 409 guard while seats are open
+    await request(app)
+      .put(`/api/events/${eventId}/tickets`)
+      .set("Authorization", `Bearer ${orgAToken}`)
+      .send({
+        ticketCategories: [{ _id: ticketId, name: "Single Seat Pass", capacity: 3 }],
+        maxRegistrations: 3,
+      });
+
+    const dupBlocked = await request(app)
+      .post(`/api/public/events/${eventSlug}/register`)
+      .send({
+        ticketCategoryId: ticketId,
+        responses: { full_name: "Second User Again", email: "second@example.com", role: "Student" },
+      });
+    assert.equal(dupBlocked.status, 409);
+
     const csvRes = await request(app)
       .get(`/api/events/${eventId}/participants/export`)
       .set("Authorization", `Bearer ${orgAToken}`);
     assert.equal(csvRes.status, 200);
     assert.match(csvRes.headers["content-type"], /text\/csv/);
-    assert.match(csvRes.text, /Priya Sharma/);
-    assert.match(csvRes.text, /Engineer/);
+    assert.match(csvRes.text, /Second User/);
+    assert.match(csvRes.text, /Student/);
   });
 
   it("supports admin login, org deactivation, and event takedown", async () => {

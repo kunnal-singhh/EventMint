@@ -43,6 +43,41 @@ const computeRegistrationAvailability = (event) => {
   return { canRegister: true, closedReason: "" };
 };
 
+export const getPublicEventsList = async (req, res) => {
+  try {
+    const { search, category } = req.query;
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const query = {
+      status: "published",
+      date: { $gte: startOfToday },
+    };
+
+    if (category && category !== "All") {
+      query.category = category;
+    }
+
+    if (search?.trim()) {
+      const regex = { $regex: search.trim(), $options: "i" };
+      query.$or = [{ name: regex }, { category: regex }, { venue: regex }, { description: regex }];
+    }
+
+    const events = await Event.find(query)
+      .populate("organization", "name logoUrl isActive")
+      .select(
+        "name slug description category date startTime endTime mode venue bannerUrl logoUrl totalRegistrations maxRegistrations ticketCategories organization"
+      )
+      .sort({ date: 1 })
+      .lean();
+
+    const activeEvents = events.filter((ev) => ev.organization?.isActive !== false);
+    res.status(200).json({ events: activeEvents });
+  } catch {
+    res.status(500).json({ message: "Failed to load events" });
+  }
+};
+
 export const getPublicEventBySlug = async (req, res) => {
   try {
     const slug = req.params.slug?.toLowerCase().trim();
@@ -106,6 +141,19 @@ export const registerForEvent = async (req, res) => {
       });
     }
 
+    if (validation.participantEmail) {
+      const duplicate = await Registration.exists({
+        event: event._id,
+        participantEmail: validation.participantEmail,
+        status: "confirmed",
+      });
+      if (duplicate) {
+        return res.status(409).json({
+          message: "This email address is already registered for this event",
+        });
+      }
+    }
+
     const atomicFilter = {
       _id: event._id,
       status: "published",
@@ -153,7 +201,7 @@ export const registerForEvent = async (req, res) => {
         ticketCategoryId: targetTicket._id,
         ticketCategoryName: targetTicket.name,
         participantName: validation.participantName,
-        participantEmail: validation.participantEmail || "not-provided@eventmint.local",
+        participantEmail: validation.participantEmail || "",
         participantPhone: validation.participantPhone,
         responses: validation.responses,
         status: "confirmed",
@@ -168,6 +216,11 @@ export const registerForEvent = async (req, res) => {
           },
         }
       );
+      if (createErr?.code === 11000) {
+        return res.status(409).json({
+          message: "This email address is already registered for this event",
+        });
+      }
       throw createErr;
     }
 
