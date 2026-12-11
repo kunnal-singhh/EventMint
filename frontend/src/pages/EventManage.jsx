@@ -57,6 +57,16 @@ export default function EventManage() {
     }
   };
 
+  const handleQuickPublish = async () => {
+    try {
+      const res = await api.patch(`/events/${id}/status`, { status: 'published' });
+      setEvent(res.data.event);
+      toast.success('Event published! Public registration link is now live.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to publish event');
+    }
+  };
+
   const handleDelete = async () => {
     if (!window.confirm('Delete this event and all its registrations? This cannot be undone.')) {
       return;
@@ -114,6 +124,15 @@ export default function EventManage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start">
+          {event.status === 'draft' && (
+            <button
+              type="button"
+              onClick={handleQuickPublish}
+              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-emerald-800"
+            >
+              Publish Event
+            </button>
+          )}
           {event.status === 'published' && (
             <Link
               to={`/event/${event.slug}`}

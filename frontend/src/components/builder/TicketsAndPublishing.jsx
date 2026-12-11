@@ -173,7 +173,9 @@ export default function TicketsAndPublishing({ event, onSaved }) {
 
         <div className="flex flex-col gap-2 rounded-md border border-zinc-200 bg-stone-50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <span className="text-xs font-medium text-zinc-500">Public Event URL</span>
+            <span className="text-xs font-medium text-zinc-500">
+              Public Event URL {event.status !== 'published' && '(Not live yet — click Publish Event above)'}
+            </span>
             <p className="truncate font-mono text-sm text-zinc-800">{publicUrl}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
