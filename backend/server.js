@@ -18,9 +18,21 @@ app.set("trust proxy", 1);
 
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .split(",")
-  .map((url) => url.trim());
+  .map((url) => url.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS blocked for origin: ${origin}`));
+      }
+    },
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 app.use("/uploads", express.static(path.resolve("uploads")));
@@ -30,6 +42,10 @@ if (process.env.NODE_ENV !== "test") {
 }
 
 app.use("/api", apiLimiter);
+
+app.get("/", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "EventMint API" });
+});
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });

@@ -1,7 +1,15 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
-const ASSET_BASE_URL = import.meta.env.VITE_ASSET_BASE_URL || '';
+const normalizeApiBase = (raw) => {
+  const cleaned = (raw || '/api').trim().replace(/\/+$/, '');
+  if (cleaned.startsWith('http') && !cleaned.endsWith('/api')) {
+    return `${cleaned}/api`;
+  }
+  return cleaned;
+};
+
+const API_BASE_URL = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
+const ASSET_BASE_URL = (import.meta.env.VITE_ASSET_BASE_URL || '').trim().replace(/\/+$/, '');
 
 export const resolveAssetUrl = (url) => {
   if (!url) return '';
@@ -45,7 +53,8 @@ api.interceptors.response.use(
     const isAuthRoute =
       originalRequest?.url?.includes('/auth/login') ||
       originalRequest?.url?.includes('/auth/register') ||
-      originalRequest?.url?.includes('/auth/refresh-token');
+      originalRequest?.url?.includes('/auth/refresh-token') ||
+      originalRequest?.url?.includes('/admin/');
 
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
       if (isRefreshing) {
@@ -76,7 +85,10 @@ api.interceptors.response.use(
         processQueue(refreshError, null);
         localStorage.removeItem('accessToken');
         localStorage.removeItem('organization');
-        if (!window.location.pathname.startsWith('/login')) {
+        const path = window.location.pathname;
+        const isProtectedPath =
+          path.startsWith('/dashboard') || path.startsWith('/events');
+        if (isProtectedPath) {
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);

@@ -42,7 +42,7 @@ const createSessionTokens = async (orgId, req) => {
   const accessToken = jwt.sign(
     { id: orgId, sessionId: session._id },
     process.env.JWT_SECRET,
-    { expiresIn: "15m" }
+    { expiresIn: "1d" }
   );
 
   return { accessToken, refreshToken };
@@ -159,7 +159,7 @@ export const refreshToken = async (req, res) => {
     const accessToken = jwt.sign(
       { id: decoded.id, sessionId: session._id },
       process.env.JWT_SECRET,
-      { expiresIn: "15m" }
+      { expiresIn: "1d" }
     );
 
     setRefreshCookie(res, nextRefreshToken);
