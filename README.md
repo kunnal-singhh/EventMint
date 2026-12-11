@@ -1,3 +1,5 @@
+https://www.loom.com/share/f8f2be6cf9a34a3080321a3353ae379b
+
 # EventMint — Event Management & Registration Platform
 
 EventMint is a multi-tenant event management and registration platform where organizations register, create events, build custom event landing pages and dynamic registration forms, manage free ticket categories with seat limits, publish public event links, and track/export participant registrations.
