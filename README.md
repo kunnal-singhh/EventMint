@@ -11,7 +11,7 @@ EventMint is a multi-tenant event management and registration platform where org
 - **Backend**: Node.js, Express 5, MongoDB + Mongoose
   - **Why MongoDB**: Events have flexible, dynamic structures—ordered landing page sections (`about`, `schedule`, `speakers`, `sponsors`, `venue`, `faqs`, `contact`), customizable registration form fields, and variable ticket tiers—which map cleanly to embedded subdocuments on `Event` while keeping `Registration` records normalized for indexed search and filtering.
   - **Atomic Capacity Control**: Ticket categories are embedded on `Event`, allowing `Event.findOneAndUpdate` with `$elemMatch` (`registeredCount < capacity`) and `totalRegistrations < maxRegistrations` to reserve seats atomically in one database operation without requiring MongoDB replica-set transactions.
-- **Authentication**: JWT access tokens (15m) + SHA-256 hashed refresh tokens stored in `Session` (httpOnly cookie) with bcrypt password hashing and strict server-side `organization: req.org._id` tenant scoping.
+- **Authentication**: JWT access tokens (1d, checked against revocable `Session` records) + SHA-256 hashed refresh tokens stored in `Session` (`httpOnly` cookie) with bcrypt password hashing and strict server-side `organization: req.org._id` tenant scoping.
 - **File Uploads**: Storage adapter (`upload.middleware.js`) using `multer` local `/uploads` out of the box and automatic Cloudinary persistence when `CLOUDINARY_*` env vars are set (essential for ephemeral cloud hosts).
 - **Email**: Brevo HTTPS Email API (`BREVO_API_KEY`) for participant confirmation emails, skipping gracefully in local dev if no key is configured.
 
@@ -38,11 +38,11 @@ erDiagram
 ## Database Schema
 
 1. **`Organization`**
-   - `name`, `email` (unique), `phone`, `password` (bcrypt), `logoUrl`, `description`, `timestamps`
+   - `name`, `email` (unique), `phone`, `password` (bcrypt), `logoUrl`, `description`, `isActive`, `timestamps`
 2. **`Session`**
    - `organization` (ref `Organization`), `refreshTokenHash`, `ip`, `userAgent`, `revoked`, `timestamps`
 3. **`Event`**
-   - `organization` (ref `Organization`), `slug` (unique), `status` (`draft | published | cancelled`), `isRegistrationOpen`
+   - `organization` (ref `Organization`), `slug` (unique), `status` (`draft | published | cancelled | taken_down`), `takedownReason`, `isRegistrationOpen`
    - Basic info & media: `name`, `description`, `category`, `date`, `startTime`, `endTime`, `mode` (`online | offline`), `venue`, `organizerDetails`, `contactInfo`, `bannerUrl`, `logoUrl`
    - `landingPage`: `{ theme, hero, sections[] }`
    - `formFields[]`: `{ fieldId, label, type, required, placeholder, options[] }`
@@ -60,7 +60,7 @@ erDiagram
 ## Local Setup
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20+
 - MongoDB running locally (`mongodb://127.0.0.1:27017`) or MongoDB Atlas URI
 
 ### 1. Backend Setup
@@ -119,9 +119,14 @@ npm test
 - File-upload field type inside participant registration forms
 - Multiple gallery images & promotional video link on events
 
+### Known Issues & Limitations
+- Without `CLOUDINARY_*` environment variables, uploaded images are saved locally under `backend/uploads/`, which is ephemeral on free cloud containers (such as Render) after restarts/redeploys.
+- On Render's free tier, cold starts after inactivity may take ~30–50 seconds on the first API request.
+- Confirmation emails require a valid `BREVO_API_KEY` (and disabling IP restrictions in Brevo for cloud deployments); when omitted or blocked, registration still completes cleanly and logs a warning.
+
 ---
 
 ## Assumptions
 - All registrations are free (no payment flow).
 - Participants register without creating accounts; confirmation is looked up by unique `registrationId` and sent via email when `BREVO_API_KEY` is configured.
-- Uploaded images are stored locally under `backend/uploads/` for straightforward local evaluation.
+- Uploaded images use local `backend/uploads/` by default for zero-config local evaluation and switch automatically to Cloudinary when credentials are provided.
