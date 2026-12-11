@@ -9,7 +9,19 @@ const normalizeApiBase = (raw) => {
 };
 
 const API_BASE_URL = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
-const ASSET_BASE_URL = (import.meta.env.VITE_ASSET_BASE_URL || '').trim().replace(/\/+$/, '');
+const deriveAssetBase = () => {
+  const explicit = (import.meta.env.VITE_ASSET_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (explicit) return explicit;
+  if (API_BASE_URL.startsWith('http')) {
+    try {
+      return new URL(API_BASE_URL).origin;
+    } catch {
+      return '';
+    }
+  }
+  return '';
+};
+const ASSET_BASE_URL = deriveAssetBase();
 
 export const resolveAssetUrl = (url) => {
   if (!url) return '';
