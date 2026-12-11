@@ -1,4 +1,4 @@
-https://www.loom.com/share/f8f2be6cf9a34a3080321a3353ae379b
+Demo video :- https://www.loom.com/share/f8f2be6cf9a34a3080321a3353ae379b
 
 # EventMint — Event Management & Registration Platform
 
